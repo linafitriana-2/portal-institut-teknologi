@@ -8,6 +8,7 @@ use App\Models\Publication;
 use App\Models\Researcher;
 use App\Models\StudyProgram;
 use App\Models\User;
+use App\Support\Media;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Hash;
@@ -360,11 +361,14 @@ class AdminContentTest extends TestCase
 
     public function test_upload_gambar_disimpan_ke_disk_terkonfigurasi_dan_dibersihkan(): void
     {
-        Storage::fake('public');
+        $disk = config('filesystems.default');
+        Storage::fake($disk);
+
+        $this->assertSame($disk, Media::disk());
 
         $this->actingAs($this->admin);
 
-        // Unggah foto peneliti.
+        // Unggah foto peneliti ke disk default.
         $this->post('/admin/researchers', [
             'name' => 'Dr. Dwi Lestari, M.Si.',
             'nidn' => '0055667788',
@@ -378,7 +382,8 @@ class AdminContentTest extends TestCase
 
         $this->assertNotNull($oldPhoto);
         $this->assertStringStartsWith('researchers/', $oldPhoto);
-        Storage::disk('public')->assertExists($oldPhoto);
+        Storage::disk($disk)->assertExists($oldPhoto);
+        $this->assertSame(Storage::url($oldPhoto), $researcher->photo_url);
 
         // Ganti foto: berkas lama dihapus, berkas baru tersimpan.
         $this->put("/admin/researchers/{$researcher->id}", [
@@ -393,12 +398,13 @@ class AdminContentTest extends TestCase
         $newPhoto = $researcher->photo;
 
         $this->assertNotSame($oldPhoto, $newPhoto);
-        Storage::disk('public')->assertMissing($oldPhoto);
-        Storage::disk('public')->assertExists($newPhoto);
+        Storage::disk($disk)->assertMissing($oldPhoto);
+        Storage::disk($disk)->assertExists($newPhoto);
+        $this->assertSame(Storage::url($newPhoto), $researcher->photo_url);
 
         // Hapus peneliti: foto ikut dihapus.
         $this->delete("/admin/researchers/{$researcher->id}")->assertRedirect(route('admin.researchers.index'));
-        Storage::disk('public')->assertMissing($newPhoto);
+        Storage::disk($disk)->assertMissing($newPhoto);
 
         // Unggah thumbnail berita.
         $this->post('/admin/posts', [
@@ -413,9 +419,63 @@ class AdminContentTest extends TestCase
 
         $this->assertNotNull($post->thumbnail);
         $this->assertStringStartsWith('posts/', $post->thumbnail);
-        Storage::disk('public')->assertExists($post->thumbnail);
+        Storage::disk($disk)->assertExists($post->thumbnail);
+        $this->assertSame(Storage::url($post->thumbnail), $post->thumbnail_url);
+
+        // Ganti thumbnail berita: berkas lama dihapus.
+        $oldThumbnail = $post->thumbnail;
+
+        $this->put("/admin/posts/{$post->id}", [
+            'title' => 'Berita dengan Gambar Sampul',
+            'type' => 'berita',
+            'content' => 'Isi berita dengan gambar sampul.',
+            'published_at' => '2026-12-23T10:00',
+            'thumbnail' => UploadedFile::fake()->image('sampul-baru.jpg', 320, 180),
+        ])->assertRedirect(route('admin.posts.index'));
+
+        $post->refresh();
+        $this->assertNotSame($oldThumbnail, $post->thumbnail);
+        Storage::disk($disk)->assertMissing($oldThumbnail);
+        Storage::disk($disk)->assertExists($post->thumbnail);
+        $this->assertSame(Storage::url($post->thumbnail), $post->thumbnail_url);
 
         $this->delete("/admin/posts/{$post->id}")->assertRedirect(route('admin.posts.index'));
-        Storage::disk('public')->assertMissing($post->thumbnail);
+        Storage::disk($disk)->assertMissing($post->thumbnail);
+
+        // Unggah gambar fasilitas.
+        $this->post('/admin/facilities', [
+            'name' => 'Laboratorium Sistem Embedded',
+            'category' => 'Laboratorium Riset',
+            'location' => 'Gedung Riset Terpadu, Lantai 2',
+            'description' => 'Laboratorium pengembangan sistem embedded.',
+            'image' => UploadedFile::fake()->image('fasilitas.jpg', 320, 180),
+        ])->assertRedirect(route('admin.facilities.index'));
+
+        $facility = Facility::where('slug', 'laboratorium-sistem-embedded')->firstOrFail();
+
+        $this->assertNotNull($facility->image);
+        $this->assertStringStartsWith('facilities/', $facility->image);
+        Storage::disk($disk)->assertExists($facility->image);
+        $this->assertSame(Storage::url($facility->image), $facility->image_url);
+
+        // Ganti gambar fasilitas: berkas lama dihapus.
+        $oldImage = $facility->image;
+
+        $this->put("/admin/facilities/{$facility->id}", [
+            'name' => 'Laboratorium Sistem Embedded',
+            'category' => 'Laboratorium Riset',
+            'location' => 'Gedung Riset Terpadu, Lantai 3',
+            'description' => 'Laboratorium pengembangan sistem embedded.',
+            'image' => UploadedFile::fake()->image('fasilitas-baru.png', 320, 180),
+        ])->assertRedirect(route('admin.facilities.index'));
+
+        $facility->refresh();
+        $this->assertNotSame($oldImage, $facility->image);
+        Storage::disk($disk)->assertMissing($oldImage);
+        Storage::disk($disk)->assertExists($facility->image);
+        $this->assertSame(Storage::url($facility->image), $facility->image_url);
+
+        $this->delete("/admin/facilities/{$facility->id}")->assertRedirect(route('admin.facilities.index'));
+        Storage::disk($disk)->assertMissing($facility->image);
     }
 }

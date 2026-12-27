@@ -14,11 +14,7 @@ class Media
 {
     public static function disk(): string
     {
-        $disk = (string) config('filesystems.default', 'public');
-
-        // Disk "local" Laravel menyimpan berkas di storage/app/private sehingga
-        // tidak dapat diakses publik. Untuk unggahan gambar kita gunakan disk public.
-        return $disk === 'local' ? 'public' : $disk;
+        return (string) config('filesystems.default');
     }
 
     public static function store(UploadedFile $file, string $directory): string
@@ -48,7 +44,7 @@ class Media
             return asset($path);
         }
 
-        return Storage::disk(self::disk())->url($path);
+        return Storage::url($path);
     }
 
     public static function isManaged(?string $path): bool
