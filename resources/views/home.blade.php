@@ -157,25 +157,25 @@
             <div class="grid grid-cols-1 items-stretch gap-6 md:grid-cols-2 lg:grid-cols-3">
                 @foreach ($studyPrograms as $program)
                     @php
-                        $degreeClass = $program['degree'] === 'D4'
+                        $degreeClass = $program->degree === 'D4'
                             ? 'bg-light-secondary-container text-light-on-secondary-container'
                             : 'bg-light-primary-container text-light-on-primary-container';
-                        $accreditationClass = $program['accreditation'] === 'Unggul'
+                        $accreditationClass = $program->accreditation === 'Unggul'
                             ? 'bg-success-container text-on-success-container'
                             : 'bg-light-secondary-container text-light-on-secondary-container';
                     @endphp
                     <article class="flex h-full flex-col justify-between gap-4 rounded-md border border-light-outline-variant bg-light-surface p-6 transition-colors duration-150 ease-out hover:border-tech-blue">
                         <div class="flex flex-col gap-3">
                             <div class="flex items-center justify-between gap-2">
-                                <span class="inline-flex items-center rounded-full px-2.5 py-0.5 font-mono text-mono-sm {{ $degreeClass }}">{{ $program['degree'] }}</span>
+                                <span class="inline-flex items-center rounded-full px-2.5 py-0.5 font-mono text-mono-sm {{ $degreeClass }}">{{ $program->degree }}</span>
                                 <span class="inline-flex items-center rounded-full px-3 py-1 font-label text-label-sm {{ $accreditationClass }}">
-                                    {{ $program['accreditation'] === 'Unggul' ? 'Akreditasi Unggul' : 'Akreditasi ' . $program['accreditation'] }}
+                                    {{ $program->accreditation === 'Unggul' ? 'Akreditasi Unggul' : 'Akreditasi ' . $program->accreditation }}
                                 </span>
                             </div>
-                            <h3 class="font-headline text-headline-sm text-light-on-surface">{{ $program['name'] }}</h3>
-                            <p class="font-body text-body-md text-light-on-surface-variant">{{ $program['description'] }}</p>
+                            <h3 class="font-headline text-headline-sm text-light-on-surface">{{ $program->name }}</h3>
+                            <p class="font-body text-body-md text-light-on-surface-variant">{{ $program->description }}</p>
                         </div>
-                        <span class="font-label text-label-sm text-light-outline">{{ $program['faculty'] }}</span>
+                        <span class="font-label text-label-sm text-light-outline">{{ $program->faculty }}</span>
                     </article>
                 @endforeach
             </div>
@@ -201,13 +201,19 @@
             <div class="grid grid-cols-1 items-stretch gap-6 md:grid-cols-3">
                 @foreach ($facilities as $facility)
                     <article class="flex h-full flex-col overflow-hidden rounded-md border border-light-outline-variant bg-light-surface">
-                        <img src="{{ asset($facility['image']) }}"
-                             alt="{{ $facility['name'] }}"
-                             loading="lazy"
-                             class="aspect-video w-full object-cover">
+                        @if ($facility->image_url)
+                            <img src="{{ $facility->image_url }}"
+                                 alt="{{ $facility->name }}"
+                                 loading="lazy"
+                                 class="aspect-video w-full object-cover">
+                        @else
+                            <div class="flex aspect-video w-full items-center justify-center bg-light-surface-container text-light-outline">
+                                <x-icon name="building" class="h-10 w-10" />
+                            </div>
+                        @endif
                         <div class="flex flex-col gap-2 p-6">
-                            <h3 class="font-headline text-headline-sm text-light-on-surface">{{ $facility['name'] }}</h3>
-                            <p class="font-body text-body-md text-light-on-surface-variant">{{ $facility['description'] }}</p>
+                            <h3 class="font-headline text-headline-sm text-light-on-surface">{{ $facility->name }}</h3>
+                            <p class="font-body text-body-md text-light-on-surface-variant">{{ $facility->description }}</p>
                         </div>
                     </article>
                 @endforeach
@@ -231,24 +237,32 @@
                     <div class="flex flex-col gap-4">
                         @foreach ($latestBerita as $post)
                             @php
-                                $postUrl = route('posts.show', $post['slug']);
+                                $postUrl = route('posts.show', $post->slug);
                             @endphp
                             <article class="group flex min-w-0 flex-col gap-4 rounded-md border border-light-outline-variant bg-light-surface p-4 transition-colors duration-150 ease-out hover:border-tech-blue sm:flex-row">
                                 <a href="{{ $postUrl }}" class="block aspect-[16/9] w-full shrink-0 overflow-hidden rounded bg-light-surface-container sm:aspect-[4/3] sm:w-36" tabindex="-1" aria-hidden="true">
-                                    <img src="{{ asset($post['thumbnail']) }}"
-                                         alt="{{ $post['title'] }}"
-                                         loading="lazy"
-                                         class="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.03]">
+                                    @if ($post->thumbnail_url)
+                                        <img src="{{ $post->thumbnail_url }}"
+                                             alt="{{ $post->title }}"
+                                             loading="lazy"
+                                             class="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.03]">
+                                    @else
+                                        <span class="flex h-full w-full items-center justify-center text-light-outline">
+                                            <x-icon name="newspaper" class="h-8 w-8" />
+                                        </span>
+                                    @endif
                                 </a>
                                 <div class="flex min-w-0 flex-1 flex-col gap-2">
                                     <div class="flex flex-wrap items-center gap-2">
-                                        <span class="font-mono text-mono-sm tabular-nums text-light-outline">{{ $post['published_date'] }}</span>
-                                        <span class="font-label text-label-sm text-light-secondary">{{ $post['category'] }}</span>
+                                        <span class="font-mono text-mono-sm tabular-nums text-light-outline">{{ $post->published_date }}</span>
+                                        @if ($post->category)
+                                            <span class="font-label text-label-sm text-light-secondary">{{ $post->category }}</span>
+                                        @endif
                                     </div>
                                     <h3 class="font-headline text-title-md font-semibold text-light-on-surface">
-                                        <a href="{{ $postUrl }}" class="transition-colors duration-150 group-hover:text-light-primary">{{ $post['title'] }}</a>
+                                        <a href="{{ $postUrl }}" class="transition-colors duration-150 group-hover:text-light-primary">{{ $post->title }}</a>
                                     </h3>
-                                    <p class="font-body text-body-md text-light-on-surface-variant">{{ $post['excerpt'] }}</p>
+                                    <p class="font-body text-body-md text-light-on-surface-variant">{{ $post->excerpt_text }}</p>
                                     <a href="{{ $postUrl }}" class="mt-auto inline-flex items-center gap-1 self-start font-label text-label-lg text-light-primary transition-colors duration-150 hover:text-tech-blue">
                                         <span>Baca Selengkapnya</span>
                                         <x-icon name="arrow-right" class="h-4 w-4" />
@@ -270,14 +284,16 @@
 
                     <div class="flex flex-col gap-3">
                         @foreach ($latestPengumuman as $post)
-                            <a href="{{ route('announcements.show', $post['slug']) }}"
+                            <a href="{{ route('announcements.show', $post->slug) }}"
                                class="group flex flex-col gap-1.5 rounded-md border border-light-outline-variant bg-light-surface-container-low p-4 transition-colors duration-150 ease-out hover:border-tech-blue hover:bg-light-surface">
                                 <div class="flex flex-wrap items-center justify-between gap-2">
-                                    <span class="font-mono text-mono-sm tabular-nums text-light-primary">{{ $post['published_date_short'] }}</span>
-                                    <span class="font-label text-label-sm text-light-secondary">{{ $post['category'] }}</span>
+                                    <span class="font-mono text-mono-sm tabular-nums text-light-primary">{{ $post->published_date_short }}</span>
+                                    @if ($post->category)
+                                        <span class="font-label text-label-sm text-light-secondary">{{ $post->category }}</span>
+                                    @endif
                                 </div>
                                 <h3 class="font-headline text-title-md text-light-on-surface transition-colors duration-150 group-hover:text-light-primary">
-                                    {{ $post['title'] }}
+                                    {{ $post->title }}
                                 </h3>
                             </a>
                         @endforeach

@@ -2,7 +2,7 @@
 
 namespace App\Http\Controllers;
 
-use App\Support\PortalData;
+use App\Models\Post;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
 
@@ -10,37 +10,38 @@ class PostController extends Controller
 {
     public function berita(Request $request): View
     {
-        return $this->listing($request, 'berita');
+        return $this->listing($request, Post::TYPE_BERITA);
     }
 
     public function pengumuman(Request $request): View
     {
-        return $this->listing($request, 'pengumuman');
+        return $this->listing($request, Post::TYPE_PENGUMUMAN);
     }
 
     public function show(string $slug): View
     {
-        $post = PortalData::findPost($slug);
+        $post = Post::with('user')->where('slug', $slug)->firstOrFail();
 
-        abort_if($post === null, 404);
-
-        $related = PortalData::postsByType($post['type'])
+        $related = Post::query()
+            ->where('type', $post->type)
             ->where('slug', '!=', $slug)
+            ->latest('published_at')
+            ->latest('id')
             ->take(3)
-            ->values();
+            ->get();
 
         return view('posts.show', compact('post', 'related'));
     }
 
     protected function listing(Request $request, string $type): View
     {
-        $allPosts = PortalData::postsByType($type);
-
-        $categories = $allPosts
-            ->pluck('category')
-            ->filter()
-            ->unique()
-            ->values();
+        $categories = Post::query()
+            ->where('type', $type)
+            ->whereNotNull('category')
+            ->where('category', '!=', '')
+            ->distinct()
+            ->orderBy('category')
+            ->pluck('category');
 
         $category = trim((string) $request->query('kategori', ''));
 
@@ -48,25 +49,32 @@ class PostController extends Controller
             $category = '';
         }
 
-        $filtered = $category === ''
-            ? $allPosts
-            : $allPosts->where('category', $category)->values();
+        $query = Post::query()
+            ->with('user')
+            ->where('type', $type)
+            ->when($category !== '', fn ($builder) => $builder->where('category', $category));
 
-        $paginator = PortalData::paginate($filtered, 4, $request);
+        $posts = $query
+            ->orderByDesc('published_at')
+            ->orderByDesc('id')
+            ->paginate(4)
+            ->withQueryString();
 
         $counts = [
-            'berita' => PortalData::postsByType('berita')->count(),
-            'pengumuman' => PortalData::postsByType('pengumuman')->count(),
+            'berita' => Post::berita()->count(),
+            'pengumuman' => Post::pengumuman()->count(),
         ];
+
+        $totalAll = $counts[$type];
 
         return view('posts.index', [
             'type' => $type,
-            'posts' => $paginator,
+            'posts' => $posts,
             'categories' => $categories,
             'category' => $category,
             'counts' => $counts,
-            'totalAll' => $allPosts->count(),
-            'totalFiltered' => $filtered->count(),
+            'totalAll' => $totalAll,
+            'totalFiltered' => $posts->total(),
         ]);
     }
 }

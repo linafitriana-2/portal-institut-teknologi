@@ -58,33 +58,33 @@
                 @foreach ($researchers as $researcher)
                     <article class="flex h-full min-w-0 flex-col gap-4 rounded-md border border-light-outline-variant bg-light-surface p-6 transition-colors duration-150 ease-out hover:border-tech-blue hover:shadow-sm">
                         <div class="flex items-start gap-4">
-                            @if (! empty($researcher['photo']))
-                                <img src="{{ asset($researcher['photo']) }}"
-                                     alt="Foto {{ $researcher['name'] }}"
+                            @if ($researcher->photo_url)
+                                <img src="{{ $researcher->photo_url }}"
+                                     alt="Foto {{ $researcher->name }}"
                                      loading="lazy"
                                      class="h-16 w-16 shrink-0 rounded-full border border-light-outline-variant object-cover">
                             @else
                                 <span class="flex h-16 w-16 shrink-0 items-center justify-center rounded-full border border-light-outline-variant bg-light-primary-container font-headline text-headline-sm text-light-on-primary-container">
-                                    {{ $researcher['initials'] ?? 'ITN' }}
+                                    {{ $researcher->initials }}
                                 </span>
                             @endif
                             <div class="flex min-w-0 flex-col gap-0.5">
                                 <h2 class="break-words font-headline text-title-md font-semibold text-light-on-surface">
-                                    <a href="{{ route('researchers.show', $researcher['id']) }}" class="transition-colors duration-150 hover:text-light-primary">{{ $researcher['name'] }}</a>
+                                    <a href="{{ route('researchers.show', $researcher->id) }}" class="transition-colors duration-150 hover:text-light-primary">{{ $researcher->name }}</a>
                                 </h2>
-                                <span class="font-body text-body-md text-light-on-surface-variant">{{ $researcher['position'] }}</span>
-                                <span class="font-label text-label-sm text-light-secondary">{{ $researcher['study_program'] }}</span>
+                                <span class="font-body text-body-md text-light-on-surface-variant">{{ $researcher->position ?? 'Dosen Peneliti' }}</span>
+                                <span class="font-label text-label-sm text-light-secondary">{{ $researcher->study_program_name }}</span>
                             </div>
                         </div>
 
                         <dl class="flex flex-col gap-2.5 rounded border border-light-outline-variant bg-light-surface-container-low p-3.5">
                             <div class="flex flex-wrap items-center justify-between gap-2">
                                 <dt class="font-label text-label-sm text-light-outline">NIDN</dt>
-                                <dd class="font-mono text-mono-sm tabular-nums text-light-on-surface">{{ $researcher['nidn'] }}</dd>
+                                <dd class="font-mono text-mono-sm tabular-nums text-light-on-surface">{{ $researcher->nidn }}</dd>
                             </div>
                             <div class="flex flex-col gap-0.5">
                                 <dt class="font-label text-label-sm text-light-outline">Bidang Keahlian</dt>
-                                <dd class="font-body text-body-md text-light-on-surface-variant">{{ $researcher['expertise'] }}</dd>
+                                <dd class="font-body text-body-md text-light-on-surface-variant">{{ $researcher->expertise }}</dd>
                             </div>
                         </dl>
 
@@ -92,20 +92,20 @@
                             <div class="flex flex-wrap items-center justify-between gap-2 font-body text-body-md text-light-on-surface-variant">
                                 <span class="inline-flex items-center gap-1.5">
                                     <x-icon name="building-library" class="h-4 w-4 text-light-outline" />
-                                    <span>{{ $researcher['faculty'] }}</span>
+                                    <span>{{ $researcher->faculty }}</span>
                                 </span>
                                 <span class="inline-flex items-center gap-1.5 rounded-full bg-light-primary-container px-2.5 py-0.5 font-mono text-mono-sm tabular-nums text-light-on-primary-container">
-                                    {{ $researcher['publication_count'] }} publikasi
+                                    {{ $researcher->publications_count }} publikasi
                                 </span>
                             </div>
 
                             <div class="flex flex-wrap items-center gap-2 border-t border-light-outline-variant pt-3">
-                                <a href="{{ route('researchers.show', $researcher['id']) }}"
+                                <a href="{{ route('researchers.show', $researcher->id) }}"
                                    class="inline-flex flex-1 items-center justify-center gap-1.5 rounded bg-light-primary px-4 py-2 font-label text-label-lg text-light-on-primary transition-colors duration-150 hover:bg-navy-deep">
                                     <span>Lihat Profil</span>
                                     <x-icon name="arrow-right" class="h-4 w-4" />
                                 </a>
-                                <a href="{{ route('publications.index', ['q' => $researcher['name']]) }}"
+                                <a href="{{ route('publications.index', ['q' => $researcher->name]) }}"
                                    class="inline-flex items-center justify-center gap-1.5 rounded border border-light-outline-variant bg-light-surface px-4 py-2 font-label text-label-lg text-light-primary transition-colors duration-150 hover:bg-light-surface-container-low">
                                     <span>Publikasi</span>
                                 </a>

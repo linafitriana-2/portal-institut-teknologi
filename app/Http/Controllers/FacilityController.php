@@ -2,14 +2,14 @@
 
 namespace App\Http\Controllers;
 
-use App\Support\PortalData;
+use App\Models\Facility;
 use Illuminate\View\View;
 
 class FacilityController extends Controller
 {
     public function index(): View
     {
-        $facilities = PortalData::facilities();
+        $facilities = Facility::query()->orderBy('id')->get();
 
         return view('facilities.index', compact('facilities'));
     }

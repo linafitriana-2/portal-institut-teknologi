@@ -2,9 +2,9 @@
 
 namespace App\Http\Controllers;
 
-use App\Support\PortalData;
+use App\Models\Researcher;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
-use Illuminate\Support\Str;
 use Illuminate\View\View;
 
 class ResearcherController extends Controller
@@ -12,41 +12,52 @@ class ResearcherController extends Controller
     public function index(Request $request): View
     {
         $q = trim((string) $request->query('q', ''));
-        $allResearchers = PortalData::researchersWithPublicationCounts();
 
-        $filtered = $q === ''
-            ? $allResearchers
-            : $allResearchers->filter(function (array $researcher) use ($q): bool {
-                $haystack = Str::lower(implode(' ', [
-                    $researcher['name'],
-                    $researcher['nidn'],
-                    $researcher['expertise'],
-                    $researcher['study_program'],
-                    $researcher['faculty'],
-                    $researcher['position'],
-                ]));
+        $query = Researcher::query()
+            ->with('studyProgram')
+            ->withCount('publications');
 
-                return Str::contains($haystack, Str::lower($q));
-            })->values();
+        if ($q !== '') {
+            $like = '%'.$q.'%';
 
-        $researchers = PortalData::paginate($filtered, 6, $request);
+            $query->where(function (Builder $builder) use ($like): void {
+                $builder
+                    ->whereLike('name', $like)
+                    ->orWhereLike('nidn', $like)
+                    ->orWhereLike('expertise', $like)
+                    ->orWhereLike('email', $like)
+                    ->orWhereLike('position', $like)
+                    ->orWhereHas('studyProgram', function (Builder $program) use ($like): void {
+                        $program->whereLike('name', $like)->orWhereLike('faculty', $like);
+                    });
+            });
+        }
+
+        $researchers = $query
+            ->orderBy('name')
+            ->paginate(6)
+            ->withQueryString();
 
         return view('researchers.index', [
             'researchers' => $researchers,
             'q' => $q,
-            'totalFiltered' => $filtered->count(),
-            'totalAll' => $allResearchers->count(),
+            'totalFiltered' => $researchers->total(),
+            'totalAll' => Researcher::query()->count(),
         ]);
     }
 
     public function show(int $id): View
     {
-        $researcher = PortalData::findResearcher($id);
+        $researcher = Researcher::query()
+            ->with('studyProgram')
+            ->withCount('publications')
+            ->findOrFail($id);
 
-        abort_if($researcher === null, 404);
-
-        $publications = PortalData::publicationsByResearcher($id);
-        $researcher['publication_count'] = $publications->count();
+        $publications = $researcher->publications()
+            ->with(['researcher.studyProgram'])
+            ->orderByDesc('year')
+            ->orderBy('id')
+            ->get();
 
         return view('researchers.show', compact('researcher', 'publications'));
     }

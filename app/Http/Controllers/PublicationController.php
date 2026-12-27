@@ -2,9 +2,9 @@
 
 namespace App\Http\Controllers;
 
-use App\Support\PortalData;
+use App\Models\Publication;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
-use Illuminate\Support\Str;
 use Illuminate\View\View;
 
 class PublicationController extends Controller
@@ -15,8 +15,14 @@ class PublicationController extends Controller
         $year = trim((string) $request->query('tahun', $request->query('year', '')));
         $type = trim((string) $request->query('jenis', $request->query('type', '')));
 
-        $types = PortalData::publicationTypes();
-        $years = PortalData::publicationYears();
+        $types = Publication::TYPES;
+        $years = Publication::query()
+            ->distinct()
+            ->orderByDesc('year')
+            ->pluck('year')
+            ->map(fn ($value): int => (int) $value)
+            ->values()
+            ->all();
 
         if (! in_array($type, $types, true)) {
             $type = '';
@@ -26,43 +32,39 @@ class PublicationController extends Controller
             $year = '';
         }
 
-        $allPublications = PortalData::publicationsWithResearchers();
+        $query = Publication::query()->with(['researcher.studyProgram']);
 
-        $filtered = $allPublications->filter(function (array $publication) use ($q, $year, $type): bool {
-            if ($year !== '' && (string) $publication['year'] !== $year) {
-                return false;
-            }
+        if ($q !== '') {
+            $like = '%'.$q.'%';
 
-            if ($type !== '' && $publication['type'] !== $type) {
-                return false;
-            }
+            $query->where(function (Builder $builder) use ($like): void {
+                $builder
+                    ->whereLike('title', $like)
+                    ->orWhereLike('abstract', $like)
+                    ->orWhereLike('keywords', $like)
+                    ->orWhereLike('venue', $like)
+                    ->orWhereLike('type', $like)
+                    ->orWhereHas('researcher', function (Builder $researcher) use ($like): void {
+                        $researcher
+                            ->whereLike('name', $like)
+                            ->orWhereLike('expertise', $like);
+                    });
+            });
+        }
 
-            if ($q !== '') {
-                $researcher = $publication['researcher'] ?? null;
+        if ($year !== '') {
+            $query->where('year', (int) $year);
+        }
 
-                $haystack = Str::lower(implode(' ', array_filter([
-                    $publication['title'],
-                    $publication['venue'],
-                    $publication['publisher'] ?? '',
-                    $publication['identifier'] ?? '',
-                    $publication['type'],
-                    (string) $publication['year'],
-                    implode(' ', $publication['keywords'] ?? []),
-                    implode(' ', $publication['abstract'] ?? []),
-                    $researcher['name'] ?? '',
-                    $researcher['expertise'] ?? '',
-                    $researcher['study_program'] ?? '',
-                ])));
+        if ($type !== '') {
+            $query->where('type', $type);
+        }
 
-                if (! Str::contains($haystack, Str::lower($q))) {
-                    return false;
-                }
-            }
-
-            return true;
-        })->values();
-
-        $publications = PortalData::paginate($filtered, 5, $request);
+        $publications = $query
+            ->orderByDesc('year')
+            ->orderBy('id')
+            ->paginate(5)
+            ->withQueryString();
 
         return view('publications.index', [
             'publications' => $publications,
@@ -72,23 +74,26 @@ class PublicationController extends Controller
             'year' => $year,
             'type' => $type,
             'hasFilters' => $q !== '' || $year !== '' || $type !== '',
-            'totalAll' => $allPublications->count(),
-            'totalFiltered' => $filtered->count(),
+            'totalAll' => Publication::query()->count(),
+            'totalFiltered' => $publications->total(),
         ]);
     }
 
     public function show(string $slug): View
     {
-        $publication = PortalData::findPublication($slug);
+        $publication = Publication::query()
+            ->with(['researcher.studyProgram'])
+            ->where('slug', $slug)
+            ->firstOrFail();
 
-        abort_if($publication === null, 404);
-
-        $related = $publication['researcher']
-            ? PortalData::publicationsByResearcher((int) $publication['researcher_id'])
-                ->where('slug', '!=', $slug)
-                ->take(2)
-                ->values()
-            : collect();
+        $related = Publication::query()
+            ->with(['researcher.studyProgram'])
+            ->where('researcher_id', $publication->researcher_id)
+            ->where('slug', '!=', $slug)
+            ->orderByDesc('year')
+            ->orderBy('id')
+            ->take(2)
+            ->get();
 
         return view('publications.show', compact('publication', 'related'));
     }

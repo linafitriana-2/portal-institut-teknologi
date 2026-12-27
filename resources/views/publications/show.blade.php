@@ -1,23 +1,23 @@
 @extends('layouts.app')
 
 @php
-    $researcher = $publication['researcher'] ?? null;
-    $badgeClass = match ($publication['type']) {
+    $researcher = $publication->researcher;
+    $badgeClass = match ($publication->type) {
         'Jurnal' => 'bg-light-secondary-container text-light-on-secondary-container',
         'Prosiding' => 'bg-light-primary-container text-light-on-primary-container',
         'Buku' => 'bg-success-container text-on-success-container',
         default => 'bg-warning-container text-on-warning-container',
     };
-    $detailTypeLabel = match ($publication['type']) {
+    $detailTypeLabel = match ($publication->type) {
         'Jurnal' => 'Jurnal Ilmiah',
         'Prosiding' => 'Prosiding Konferensi',
         'Buku' => 'Buku Ajar',
-        default => 'Paten / Riset Terapan',
+        default => 'Riset Terapan',
     };
 @endphp
 
-@section('title', $publication['title'] . ' — Publikasi & Riset ITN')
-@section('meta_description', \Illuminate\Support\Str::limit(implode(' ', $publication['abstract']), 155))
+@section('title', $publication->title . ' — Publikasi & Riset ITN')
+@section('meta_description', \Illuminate\Support\Str::limit($publication->abstract, 155))
 
 @section('content')
     <div class="bg-light-surface-container-low py-8 md:py-12">
@@ -42,23 +42,23 @@
                 <article class="flex min-w-0 flex-col gap-6 rounded-md border border-light-outline-variant bg-light-surface p-5 sm:p-6 md:p-8 lg:col-span-8">
                     <header class="flex flex-col gap-4 border-b border-light-outline-variant pb-6">
                         <div class="flex flex-wrap items-center gap-2">
-                            <span class="inline-flex items-center rounded-full px-3 py-1 font-label text-label-sm {{ $badgeClass }}">{{ $publication['type'] }}</span>
-                            <span class="inline-flex items-center rounded-full bg-light-primary-container px-2.5 py-0.5 font-mono text-mono-sm tabular-nums text-light-on-primary-container">{{ $publication['year'] }}</span>
+                            <span class="inline-flex items-center rounded-full px-3 py-1 font-label text-label-sm {{ $badgeClass }}">{{ $publication->type }}</span>
+                            <span class="inline-flex items-center rounded-full bg-light-primary-container px-2.5 py-0.5 font-mono text-mono-sm tabular-nums text-light-on-primary-container">{{ $publication->year }}</span>
                         </div>
 
                         <h1 class="text-balance font-headline text-headline-lg-mobile text-light-on-surface md:text-headline-lg">
-                            {{ $publication['title'] }}
+                            {{ $publication->title }}
                         </h1>
 
                         <p class="flex items-start gap-2 font-body text-body-md text-light-on-surface-variant">
                             <x-icon name="book-open" class="mt-0.5 h-4 w-4 shrink-0 text-tech-blue" />
-                            <span>Dipublikasikan pada <span class="font-semibold text-light-on-surface">{{ $publication['venue'] }}</span></span>
+                            <span>Dipublikasikan pada <span class="font-semibold text-light-on-surface">{{ $publication->venue }}</span></span>
                         </p>
 
                         <dl class="grid grid-cols-1 gap-4 rounded border border-light-outline-variant bg-light-surface-container-low p-4 sm:grid-cols-3">
                             <div class="flex flex-col gap-0.5">
                                 <dt class="font-label text-label-sm text-light-outline">Tahun Terbit</dt>
-                                <dd class="font-mono text-body-md tabular-nums text-light-on-surface">{{ $publication['year'] }}</dd>
+                                <dd class="font-mono text-body-md tabular-nums text-light-on-surface">{{ $publication->year }}</dd>
                             </div>
                             <div class="flex flex-col gap-0.5">
                                 <dt class="font-label text-label-sm text-light-outline">Jenis Publikasi</dt>
@@ -66,22 +66,26 @@
                             </div>
                             <div class="flex flex-col gap-0.5">
                                 <dt class="font-label text-label-sm text-light-outline">Penerbit</dt>
-                                <dd class="font-body text-body-md text-light-on-surface">{{ $publication['publisher'] ?? $publication['venue'] }}</dd>
+                                <dd class="font-body text-body-md text-light-on-surface">{{ $publication->publisher ?? $publication->venue }}</dd>
                             </div>
                         </dl>
 
                         <div class="flex flex-wrap items-center justify-between gap-4 pt-1">
-                            <span class="break-all font-mono text-mono-sm tabular-nums text-light-on-surface-variant">
-                                {{ $publication['identifier'] }}
-                            </span>
+                            @if ($publication->identifier)
+                                <span class="break-all font-mono text-mono-sm tabular-nums text-light-on-surface-variant">
+                                    {{ $publication->identifier }}
+                                </span>
+                            @else
+                                <span></span>
+                            @endif
 
-                            @if (! empty($publication['doi_url']))
-                                <a href="{{ $publication['doi_url'] }}"
+                            @if (! empty($publication->doi_url))
+                                <a href="{{ $publication->doi_url }}"
                                    target="_blank"
                                    rel="noopener noreferrer"
                                    class="inline-flex items-center justify-center gap-2 rounded bg-light-primary px-4 py-2.5 font-label text-label-lg text-light-on-primary transition-colors duration-150 ease-out hover:bg-navy-deep focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-tech-blue focus-visible:ring-offset-2">
                                     <x-icon name="external-link" class="h-4 w-4" />
-                                    <span>{{ $publication['link_label'] ?? 'Buka Tautan DOI' }}</span>
+                                    <span>Buka Tautan DOI</span>
                                 </a>
                             @endif
                         </div>
@@ -90,15 +94,15 @@
                     <section class="flex flex-col gap-3">
                         <h2 class="font-headline text-headline-sm text-light-on-surface">Abstrak</h2>
                         <div class="flex max-w-prose flex-col gap-4">
-                            @foreach ($publication['abstract'] as $paragraph)
+                            @foreach ($publication->abstract_paragraphs as $paragraph)
                                 <p class="text-pretty font-body text-body-lg text-light-on-surface-variant">{{ $paragraph }}</p>
                             @endforeach
                         </div>
 
-                        @if (! empty($publication['keywords']))
+                        @if (! empty($publication->keyword_list))
                             <div class="flex flex-wrap items-center gap-2 pt-4">
                                 <span class="mr-1 font-label text-label-sm text-light-outline">Kata Kunci:</span>
-                                @foreach ($publication['keywords'] as $keyword)
+                                @foreach ($publication->keyword_list as $keyword)
                                     <span class="rounded bg-light-surface-container px-2.5 py-1 font-label text-label-sm text-light-on-surface-variant">{{ $keyword }}</span>
                                 @endforeach
                             </div>
@@ -115,20 +119,20 @@
                             </header>
 
                             <div class="flex items-center gap-4">
-                                @if (! empty($researcher['photo']))
-                                    <img src="{{ asset($researcher['photo']) }}"
-                                         alt="Foto {{ $researcher['name'] }}"
+                                @if ($researcher->photo_url)
+                                    <img src="{{ $researcher->photo_url }}"
+                                         alt="Foto {{ $researcher->name }}"
                                          loading="lazy"
                                          class="h-16 w-16 shrink-0 rounded-full border border-light-outline-variant object-cover">
                                 @else
                                     <span class="flex h-16 w-16 shrink-0 items-center justify-center rounded-full border border-light-outline-variant bg-light-primary-container font-headline text-headline-sm text-light-on-primary-container">
-                                        {{ $researcher['initials'] ?? 'ITN' }}
+                                        {{ $researcher->initials }}
                                     </span>
                                 @endif
                                 <div class="flex min-w-0 flex-col gap-0.5">
-                                    <h3 class="font-headline text-title-md text-light-on-surface">{{ $researcher['name'] }}</h3>
+                                    <h3 class="font-headline text-title-md text-light-on-surface">{{ $researcher->name }}</h3>
                                     <span class="font-body text-body-md text-light-on-surface-variant">
-                                        {{ $researcher['position'] }} &bull; {{ $researcher['study_program'] }}
+                                        {{ $researcher->position ?? 'Dosen Peneliti' }} &bull; {{ $researcher->study_program_name }}
                                     </span>
                                 </div>
                             </div>
@@ -136,22 +140,22 @@
                             <dl class="flex flex-col gap-3 border-t border-light-outline-variant pt-4">
                                 <div class="flex flex-col gap-0.5">
                                     <dt class="font-label text-label-sm text-light-outline">NIDN</dt>
-                                    <dd class="font-mono text-body-md tabular-nums text-light-on-surface">{{ $researcher['nidn'] }}</dd>
+                                    <dd class="font-mono text-body-md tabular-nums text-light-on-surface">{{ $researcher->nidn }}</dd>
                                 </div>
                                 <div class="flex flex-col gap-0.5">
                                     <dt class="font-label text-label-sm text-light-outline">Bidang Keahlian</dt>
-                                    <dd class="font-body text-body-md text-light-on-surface-variant">{{ $researcher['expertise'] }}</dd>
+                                    <dd class="font-body text-body-md text-light-on-surface-variant">{{ $researcher->expertise }}</dd>
                                 </div>
                                 <div class="flex flex-col gap-0.5">
                                     <dt class="font-label text-label-sm text-light-outline">Surel</dt>
                                     <dd class="break-all">
-                                        <a href="mailto:{{ $researcher['email'] }}" class="font-body text-body-md text-light-primary transition-colors duration-150 hover:text-tech-blue">{{ $researcher['email'] }}</a>
+                                        <a href="mailto:{{ $researcher->email }}" class="font-body text-body-md text-light-primary transition-colors duration-150 hover:text-tech-blue">{{ $researcher->email }}</a>
                                     </dd>
                                 </div>
                             </dl>
 
                             <div class="flex flex-col gap-2">
-                                <a href="{{ route('researchers.show', $researcher['id']) }}"
+                                <a href="{{ route('researchers.show', $researcher->id) }}"
                                    class="inline-flex items-center justify-center gap-2 rounded bg-light-primary px-4 py-2.5 font-label text-label-lg text-light-on-primary transition-colors duration-150 hover:bg-navy-deep">
                                     <x-icon name="user" class="h-4 w-4" />
                                     <span>Lihat Profil Peneliti</span>
@@ -179,7 +183,7 @@
                     <div class="flex flex-wrap items-center justify-between gap-2 border-b border-light-outline-variant pb-3">
                         <h2 class="font-headline text-headline-md text-light-on-surface">Publikasi Lain oleh Peneliti</h2>
                         @if ($researcher)
-                            <a href="{{ route('researchers.show', $researcher['id']) }}" class="inline-flex items-center gap-1.5 font-label text-label-lg text-light-primary transition-colors duration-150 hover:text-tech-blue">
+                            <a href="{{ route('researchers.show', $researcher->id) }}" class="inline-flex items-center gap-1.5 font-label text-label-lg text-light-primary transition-colors duration-150 hover:text-tech-blue">
                                 <span>Semua Publikasi Peneliti</span>
                                 <x-icon name="arrow-right" class="h-4 w-4" />
                             </a>

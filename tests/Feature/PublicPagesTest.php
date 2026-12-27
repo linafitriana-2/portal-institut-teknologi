@@ -2,47 +2,46 @@
 
 namespace Tests\Feature;
 
-use App\Support\PortalData;
+use App\Models\Facility;
+use App\Models\Post;
+use App\Models\Publication;
+use App\Models\Researcher;
+use App\Models\StudyProgram;
+use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
 class PublicPagesTest extends TestCase
 {
-    public function test_data_dummy_memiliki_slug_dan_identitas_unik(): void
+    use RefreshDatabase;
+
+    protected function setUp(): void
     {
-        $this->assertSame(
-            PortalData::posts()->count(),
-            PortalData::posts()->pluck('slug')->unique()->count()
-        );
+        parent::setUp();
 
-        $this->assertSame(
-            PortalData::publications()->count(),
-            PortalData::publications()->pluck('slug')->unique()->count()
-        );
+        $this->seed();
+    }
 
-        $this->assertSame(
-            PortalData::studyPrograms()->count(),
-            PortalData::studyPrograms()->pluck('slug')->unique()->count()
-        );
+    public function test_data_awal_memiliki_slug_dan_identitas_unik(): void
+    {
+        $this->assertSame(Post::count(), Post::query()->distinct()->count('slug'));
+        $this->assertSame(Publication::count(), Publication::query()->distinct()->count('slug'));
+        $this->assertSame(StudyProgram::count(), StudyProgram::query()->distinct()->count('slug'));
+        $this->assertSame(Facility::count(), Facility::query()->distinct()->count('slug'));
+        $this->assertSame(Researcher::count(), Researcher::query()->distinct()->count('nidn'));
 
-        $this->assertSame(
-            PortalData::facilities()->count(),
-            PortalData::facilities()->pluck('slug')->unique()->count()
-        );
+        $this->assertGreaterThanOrEqual(8, Post::where('type', Post::TYPE_BERITA)->count());
+        $this->assertGreaterThanOrEqual(5, Post::where('type', Post::TYPE_PENGUMUMAN)->count());
+        $this->assertSame(12, Publication::count());
 
-        $this->assertSame(
-            PortalData::researchers()->count(),
-            PortalData::researchers()->pluck('nidn')->unique()->count()
-        );
-
-        PortalData::posts()->each(function (array $post): void {
-            $this->assertNotEmpty($post['thumbnail']);
-            $this->assertFileExists(public_path($post['thumbnail']));
-            $this->assertNotEmpty($post['content']);
+        Post::all()->each(function (Post $post): void {
+            $this->assertNotEmpty($post->thumbnail);
+            $this->assertFileExists(public_path($post->thumbnail));
+            $this->assertNotEmpty($post->content);
         });
 
-        PortalData::publications()->each(function (array $publication): void {
-            $this->assertContains($publication['type'], PortalData::publicationTypes());
-            $this->assertNotNull(PortalData::findResearcher((int) $publication['researcher_id']));
+        Publication::with('researcher')->get()->each(function (Publication $publication): void {
+            $this->assertContains($publication->type, Publication::TYPES);
+            $this->assertNotNull($publication->researcher);
         });
     }
 
@@ -85,7 +84,7 @@ class PublicPagesTest extends TestCase
         $this->get('/berita/itn-resmikan-pusat-riset-energi-terbarukan-smart-grid')
             ->assertOk()
             ->assertSee('ITN Resmikan Pusat Riset Energi Terbarukan')
-            ->assertSee('Humas ITN');
+            ->assertSee('Admin ITN');
 
         $this->get('/pengumuman/pendaftaran-hibah-penelitian-internal-dosen-2027')
             ->assertOk()
@@ -132,7 +131,7 @@ class PublicPagesTest extends TestCase
             ->assertSee('Rekayasa Sistem Kendali Digital dan Implementasi Mikrokontroler Industri')
             ->assertDontSee('Optimasi Jaringan Syaraf Tiruan untuk Deteksi Dini Anomali Jaringan Listrik Cerdas');
 
-        $this->get('/publikasi?jenis=Paten%2FRiset')
+        $this->get('/publikasi?jenis=Riset')
             ->assertOk()
             ->assertSee('Sistem Pemantauan Kualitas Air Berbasis Sensor Multispektral')
             ->assertDontSee('Arsitektur Komputasi Tepi Hemat Daya');
@@ -184,10 +183,12 @@ class PublicPagesTest extends TestCase
         $this->get('/peneliti/999')->assertNotFound();
     }
 
-    public function test_halaman_placeholder_login_admin_dapat_diakses(): void
+    public function test_halaman_login_admin_dan_alias_lama(): void
     {
-        $this->get('/admin/login')
+        $this->get('/login')
             ->assertOk()
             ->assertSee('Login Admin');
+
+        $this->get('/admin/login')->assertRedirect('/login');
     }
 }

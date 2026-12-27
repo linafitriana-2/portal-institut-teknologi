@@ -1,7 +1,7 @@
 @extends('layouts.app')
 
 @php
-    $isBerita = $post['type'] === 'berita';
+    $isBerita = $post->type === 'berita';
     $sectionLabel = $isBerita ? 'Berita' : 'Pengumuman';
     $indexRoute = $isBerita ? 'posts.index' : 'announcements.index';
     $indexUrl = route($indexRoute);
@@ -10,8 +10,8 @@
         : 'bg-light-primary-container text-light-on-primary-container';
 @endphp
 
-@section('title', $post['title'] . ' — Institut Teknologi Nusantara (ITN)')
-@section('meta_description', $post['excerpt'])
+@section('title', $post->title . ' — Institut Teknologi Nusantara (ITN)')
+@section('meta_description', $post->excerpt_text)
 
 @section('content')
     <div class="bg-light-surface-container-low">
@@ -27,7 +27,7 @@
                         <x-icon name="chevron-right" class="h-3.5 w-3.5 text-light-outline" />
                     </li>
                     <li aria-current="page" class="min-w-0">
-                        <span class="line-clamp-1 font-label text-label-lg text-light-on-surface">{{ $post['title'] }}</span>
+                        <span class="line-clamp-1 font-label text-label-lg text-light-on-surface">{{ $post->title }}</span>
                     </li>
                 </ol>
             </nav>
@@ -39,35 +39,35 @@
                     <header class="flex flex-col gap-4 border-b border-light-outline-variant pb-6">
                         <div class="flex flex-wrap items-center gap-2">
                             <span class="inline-flex items-center rounded-full px-3 py-1 font-label text-label-sm {{ $badgeClass }}">{{ $sectionLabel }}</span>
-                            <span class="inline-flex items-center rounded-full bg-light-surface-container px-3 py-1 font-label text-label-sm text-light-on-surface-variant">{{ $post['category'] ?? 'Kampus' }}</span>
+                            <span class="inline-flex items-center rounded-full bg-light-surface-container px-3 py-1 font-label text-label-sm text-light-on-surface-variant">{{ $post->category ?? 'Kampus' }}</span>
                         </div>
 
                         <h1 class="text-balance font-headline text-headline-lg-mobile text-light-on-surface md:text-headline-lg">
-                            {{ $post['title'] }}
+                            {{ $post->title }}
                         </h1>
 
                         <div class="flex flex-wrap items-center gap-x-4 gap-y-2 font-body text-body-md text-light-on-surface-variant">
                             <span class="inline-flex items-center gap-1.5">
                                 <x-icon name="user" class="h-4 w-4 text-tech-blue" />
-                                <span>{{ $post['author'] }}</span>
+                                <span>{{ $post->author }}</span>
                             </span>
                             <span class="inline-flex items-center gap-1.5 font-mono text-mono-sm tabular-nums">
                                 <x-icon name="calendar" class="h-4 w-4 text-tech-blue" />
-                                <span>{{ $post['published_date'] }}</span>
+                                <span>{{ $post->published_date }}</span>
                             </span>
                         </div>
                     </header>
 
-                    @if (! empty($post['thumbnail']))
+                    @if ($post->thumbnail_url)
                         <figure class="overflow-hidden rounded-md border border-light-outline-variant bg-light-surface-container">
-                            <img src="{{ asset($post['thumbnail']) }}"
-                                 alt="{{ $post['title'] }}"
+                            <img src="{{ $post->thumbnail_url }}"
+                                 alt="{{ $post->title }}"
                                  class="aspect-video w-full object-cover">
                         </figure>
                     @endif
 
                     <div class="flex flex-col gap-5 font-body text-body-lg text-light-on-surface-variant">
-                        @foreach ($post['content'] as $paragraph)
+                        @foreach ($post->content_paragraphs as $paragraph)
                             <p class="text-pretty">{{ $paragraph }}</p>
                         @endforeach
                     </div>
@@ -77,7 +77,7 @@
                             <x-icon name="arrow-left" class="h-4 w-4" />
                             <span>Kembali ke Daftar {{ $sectionLabel }}</span>
                         </a>
-                        <span class="font-mono text-mono-sm tabular-nums text-light-outline">{{ $post['published_date_short'] }}</span>
+                        <span class="font-mono text-mono-sm tabular-nums text-light-outline">{{ $post->published_date_short }}</span>
                     </footer>
                 </article>
 
@@ -91,10 +91,10 @@
 
                             <div class="flex flex-col gap-3">
                                 @foreach ($related as $item)
-                                    @php $relatedUrl = route($item['type'] === 'berita' ? 'posts.show' : 'announcements.show', $item['slug']); @endphp
+                                    @php $relatedUrl = route($item->type === 'berita' ? 'posts.show' : 'announcements.show', $item->slug); @endphp
                                     <a href="{{ $relatedUrl }}" class="group flex flex-col gap-1 rounded border border-light-outline-variant/70 bg-light-surface-container-low p-3.5 transition-colors duration-150 hover:border-tech-blue hover:bg-light-surface">
-                                        <span class="font-mono text-mono-sm tabular-nums text-light-primary">{{ $item['published_date_short'] }}</span>
-                                        <span class="font-headline text-title-md font-semibold text-light-on-surface transition-colors duration-150 group-hover:text-light-primary">{{ $item['title'] }}</span>
+                                        <span class="font-mono text-mono-sm tabular-nums text-light-primary">{{ $item->published_date_short }}</span>
+                                        <span class="font-headline text-title-md font-semibold text-light-on-surface transition-colors duration-150 group-hover:text-light-primary">{{ $item->title }}</span>
                                     </a>
                                 @endforeach
                             </div>

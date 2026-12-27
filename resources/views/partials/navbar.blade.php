@@ -33,11 +33,19 @@
         </nav>
 
         <div class="flex items-center gap-2 sm:gap-3">
-            <a href="{{ route('login') }}"
-               class="hidden items-center justify-center gap-2 rounded border border-light-outline-variant bg-light-surface px-4 py-2 font-label text-label-lg text-light-primary transition-colors duration-150 ease-out hover:bg-light-surface-container-low focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-tech-blue sm:inline-flex">
-                <x-icon name="lock" class="h-4 w-4" />
-                <span>Login Admin</span>
-            </a>
+            @auth
+                <a href="{{ route('admin.dashboard') }}"
+                   class="hidden items-center justify-center gap-2 rounded border border-light-outline-variant bg-light-surface px-4 py-2 font-label text-label-lg text-light-primary transition-colors duration-150 ease-out hover:bg-light-surface-container-low focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-tech-blue sm:inline-flex">
+                    <x-icon name="dashboard" class="h-4 w-4" />
+                    <span>Dashboard Admin</span>
+                </a>
+            @else
+                <a href="{{ route('login') }}"
+                   class="hidden items-center justify-center gap-2 rounded border border-light-outline-variant bg-light-surface px-4 py-2 font-label text-label-lg text-light-primary transition-colors duration-150 ease-out hover:bg-light-surface-container-low focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-tech-blue sm:inline-flex">
+                    <x-icon name="lock" class="h-4 w-4" />
+                    <span>Login Admin</span>
+                </a>
+            @endauth
 
             <button type="button"
                     @click="mobileOpen = !mobileOpen"
@@ -71,11 +79,19 @@
                 </a>
             @endforeach
 
-            <a href="{{ route('login') }}"
-               class="mt-3 inline-flex items-center justify-center gap-2 rounded border border-light-outline-variant bg-light-surface px-4 py-2.5 font-label text-label-lg text-light-primary transition-colors duration-150 hover:bg-light-surface-container-low">
-                <x-icon name="lock" class="h-4 w-4" />
-                <span>Login Admin</span>
-            </a>
+            @auth
+                <a href="{{ route('admin.dashboard') }}"
+                   class="mt-3 inline-flex items-center justify-center gap-2 rounded border border-light-outline-variant bg-light-surface px-4 py-2.5 font-label text-label-lg text-light-primary transition-colors duration-150 hover:bg-light-surface-container-low">
+                    <x-icon name="dashboard" class="h-4 w-4" />
+                    <span>Dashboard Admin</span>
+                </a>
+            @else
+                <a href="{{ route('login') }}"
+                   class="mt-3 inline-flex items-center justify-center gap-2 rounded border border-light-outline-variant bg-light-surface px-4 py-2.5 font-label text-label-lg text-light-primary transition-colors duration-150 hover:bg-light-surface-container-low">
+                    <x-icon name="lock" class="h-4 w-4" />
+                    <span>Login Admin</span>
+                </a>
+            @endauth
         </nav>
     </div>
 </header>
